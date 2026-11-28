@@ -1,11 +1,14 @@
+using Logistics.API.Authorization;
 using Logistics.Application.DTOs.Crew.Shift;
 using Logistics.Application.Interfaces.Crew;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.API.Controllers;
 
 [ApiController]
 [Route("api/crew/shifts")]
+[Authorize]
 public class ShiftController : ControllerBase
 {
     private readonly IShiftService _service;
@@ -17,16 +20,14 @@ public class ShiftController : ControllerBase
         _logger = logger;
     }
 
-    // GET: api/crew/shifts
     [HttpGet]
+    [HasPermission("CREW.VIEW")]
     public async Task<IActionResult> GetShifts([FromQuery] string? search,[FromQuery] bool? isActive,
         CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.GetShiftsAsync(search,isActive,
-                cancellationToken);
-
+            var result = await _service.GetShiftsAsync(search,isActive,cancellationToken);
             return Ok(result);
         }
         catch (Exception ex)
@@ -35,18 +36,19 @@ public class ShiftController : ControllerBase
 
             return StatusCode(
                 StatusCodes.Status500InternalServerError,
-                new { message = "An error occurred while retrieving shifts." });
+                new
+                {
+                    message = "An error occurred while retrieving shifts."
+                });
         }
     }
-
-    // GET: api/crew/shifts/{id}
     [HttpGet("{id:guid}")]
+    [HasPermission("CREW.VIEW")]
     public async Task<IActionResult> GetShiftById(Guid id,CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.GetShiftByIdAsync(
-                id,cancellationToken);
+            var result = await _service.GetShiftByIdAsync(id,cancellationToken);
 
             if (result == null)
             {
@@ -66,16 +68,17 @@ public class ShiftController : ControllerBase
         {
             _logger.LogError(ex, "Error retrieving shift {ShiftId}.", id);
 
-            return StatusCode(
-                StatusCodes.Status500InternalServerError,
-                new { message = "An error occurred while retrieving shift details." });
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new
+                {
+                    message = "An error occurred while retrieving shift details."
+                });
         }
     }
 
-    // POST: api/crew/shifts
     [HttpPost]
-    public async Task<IActionResult> CreateShift([FromBody] CreateShiftRequest request,
-        CancellationToken cancellationToken)
+    [HasPermission("CREW.CREATE")]
+    public async Task<IActionResult> CreateShift([FromBody] CreateShiftRequest request,CancellationToken cancellationToken)
     {
         try
         {
@@ -96,12 +99,15 @@ public class ShiftController : ControllerBase
             _logger.LogError(ex, "Error creating shift.");
 
             return StatusCode(StatusCodes.Status500InternalServerError,
-                new { message = "An error occurred while creating the shift." });
+                new
+                {
+                    message = "An error occurred while creating the shift."
+                });
         }
     }
 
-    // PUT: api/crew/shifts/{id}
     [HttpPut("{id:guid}")]
+    [HasPermission("CREW.UPDATE")]
     public async Task<IActionResult> UpdateShift(Guid id,[FromBody] UpdateShiftRequest request,
         CancellationToken cancellationToken)
     {
@@ -122,9 +128,11 @@ public class ShiftController : ControllerBase
         {
             _logger.LogError(ex, "Error updating shift {ShiftId}.", id);
 
-            return StatusCode(
-                StatusCodes.Status500InternalServerError,
-                new { message = "An error occurred while updating the shift." });
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new
+                {
+                    message = "An error occurred while updating the shift."
+                });
         }
     }
 }

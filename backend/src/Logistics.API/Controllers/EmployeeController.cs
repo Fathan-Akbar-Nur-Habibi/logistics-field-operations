@@ -1,11 +1,14 @@
+using Logistics.API.Authorization;
 using Logistics.Application.DTOs.Crew;
 using Logistics.Application.Interfaces.Crew;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.API.Controllers;
 
 [ApiController]
 [Route("api/crew/employees")]
+[Authorize]
 public class EmployeeController : ControllerBase
 {
     private readonly ICrewService _crewService;
@@ -17,8 +20,8 @@ public class EmployeeController : ControllerBase
         _logger = logger;
     }
 
-    // GET: api/crew/employees
     [HttpGet]
+    [HasPermission("CREW.VIEW")]
     public async Task<IActionResult> GetEmployees(
         [FromQuery] string? search,
         [FromQuery] string? department,
@@ -26,13 +29,17 @@ public class EmployeeController : ControllerBase
         [FromQuery] bool? isActive,
         CancellationToken cancellationToken)
     {
-        var result = await _crewService.GetEmployeesAsync(search,department,position,isActive,cancellationToken);
+        var result = await _crewService.GetEmployeesAsync(
+            search,
+            department,
+            position,
+            isActive,
+            cancellationToken);
 
         return Ok(result);
     }
-
-    // GET: api/crew/employees/{id}
     [HttpGet("{id:guid}")]
+    [HasPermission("CREW.VIEW")]
     public async Task<IActionResult> GetEmployeeById(Guid id,CancellationToken cancellationToken)
     {
         var result = await _crewService.GetEmployeeByIdAsync(id,cancellationToken);
@@ -48,9 +55,9 @@ public class EmployeeController : ControllerBase
         return Ok(result);
     }
 
-    // POST: api/crew/employees
     [HttpPost]
-    public async Task<IActionResult> CreateEmployee([FromBody] CreateEmployeeRequest request,CancellationToken cancellationToken)
+    [HasPermission("CREW.CREATE")]
+    public async Task<IActionResult> CreateEmployee( [FromBody] CreateEmployeeRequest request,CancellationToken cancellationToken)
     {
         try
         {
@@ -83,15 +90,14 @@ public class EmployeeController : ControllerBase
         }
     }
 
-    // PUT: api/crew/employees/{id}
     [HttpPut("{id:guid}")]
+    [HasPermission("CREW.UPDATE")]
     public async Task<IActionResult> UpdateEmployee(Guid id,[FromBody] UpdateEmployeeRequest request,
         CancellationToken cancellationToken)
     {
         try
         {
             var result = await _crewService.UpdateEmployeeAsync(id,request,cancellationToken);
-
             return Ok(result);
         }
         catch (ArgumentException ex)

@@ -1,25 +1,27 @@
+using Logistics.API.Authorization;
 using Logistics.Application.DTOs.Crew.CrewSchedule;
 using Logistics.Application.Interfaces.Crew;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.API.Controllers;
 
 [ApiController]
 [Route("api/crew/schedules")]
+[Authorize]
 public class CrewScheduleController : ControllerBase
 {
     private readonly ICrewScheduleService _service;
     private readonly ILogger<CrewScheduleController> _logger;
 
-    public CrewScheduleController(
-        ICrewScheduleService service,
-        ILogger<CrewScheduleController> logger)
+    public CrewScheduleController(ICrewScheduleService service,ILogger<CrewScheduleController> logger)
     {
         _service = service;
         _logger = logger;
     }
-
+    
     [HttpGet]
+    [HasPermission("CREW.VIEW")]
     public async Task<IActionResult> GetCrewSchedules(
         [FromQuery] DateOnly? workDate,
         [FromQuery] Guid? employeeId,
@@ -47,6 +49,7 @@ public class CrewScheduleController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error retrieving crew schedules.");
+
             return StatusCode(500, new
             {
                 message = "An error occurred while retrieving crew schedules."
@@ -55,15 +58,12 @@ public class CrewScheduleController : ControllerBase
     }
 
     [HttpGet("{id:guid}")]
-    public async Task<IActionResult> GetCrewScheduleById(
-        Guid id,
-        CancellationToken cancellationToken)
+    [HasPermission("CREW.VIEW")]
+    public async Task<IActionResult> GetCrewScheduleById(Guid id,CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.GetCrewScheduleByIdAsync(
-                id,
-                cancellationToken);
+            var result = await _service.GetCrewScheduleByIdAsync(id,cancellationToken);
 
             if (result == null)
             {
@@ -82,6 +82,7 @@ public class CrewScheduleController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error retrieving crew schedule {Id}.", id);
+
             return StatusCode(500, new
             {
                 message = "An error occurred while retrieving crew schedule."
@@ -90,20 +91,13 @@ public class CrewScheduleController : ControllerBase
     }
 
     [HttpPost]
-    public async Task<IActionResult> CreateCrewSchedule(
-        [FromBody] CreateCrewScheduleRequest request,
-        CancellationToken cancellationToken)
+    [HasPermission("CREW.CREATE")]
+    public async Task<IActionResult> CreateCrewSchedule([FromBody] CreateCrewScheduleRequest request,CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.CreateCrewScheduleAsync(
-                request,
-                cancellationToken);
-
-            return CreatedAtAction(
-                nameof(GetCrewScheduleById),
-                new { id = result.Id },
-                result);
+            var result = await _service.CreateCrewScheduleAsync(request,cancellationToken);
+            return CreatedAtAction(nameof(GetCrewScheduleById),new { id = result.Id },result);
         }
         catch (ArgumentException ex)
         {
@@ -116,6 +110,7 @@ public class CrewScheduleController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error creating crew schedule.");
+
             return StatusCode(500, new
             {
                 message = "An error occurred while creating crew schedule."
@@ -124,16 +119,13 @@ public class CrewScheduleController : ControllerBase
     }
 
     [HttpPut("{id:guid}")]
+    [HasPermission("CREW.UPDATE")]
     public async Task<IActionResult> UpdateCrewSchedule(Guid id,[FromBody] UpdateCrewScheduleRequest request,
         CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.UpdateCrewScheduleAsync(
-                id,
-                request,
-                cancellationToken);
-
+            var result = await _service.UpdateCrewScheduleAsync(id,request,cancellationToken);
             if (result == null)
             {
                 return NotFound(new
@@ -155,6 +147,7 @@ public class CrewScheduleController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex, "Error updating crew schedule {Id}.", id);
+
             return StatusCode(500, new
             {
                 message = "An error occurred while updating crew schedule."

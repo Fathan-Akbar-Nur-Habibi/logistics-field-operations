@@ -1,17 +1,19 @@
 using Logistics.Application.DTOs.Crew.FieldAssignment;
 using Logistics.Application.Interfaces.Crew;
+using Logistics.API.Authorization;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace Logistics.API.Controllers;
-
 [ApiController]
 [Route("api/crew/field-assignments")]
+[Authorize]
 public class FieldAssignmentController : ControllerBase
 {
     private readonly IFieldAssignmentService _service;
     private readonly ILogger<FieldAssignmentController> _logger;
 
-    public FieldAssignmentController(IFieldAssignmentService service, ILogger<FieldAssignmentController> logger)
+    public FieldAssignmentController(IFieldAssignmentService service,ILogger<FieldAssignmentController> logger)
     {
         _service = service;
         _logger = logger;
@@ -19,6 +21,7 @@ public class FieldAssignmentController : ControllerBase
 
     // GET: api/crew/field-assignments
     [HttpGet]
+    [HasPermission("CREW.VIEW")]
     public async Task<IActionResult> GetFieldAssignments(
         [FromQuery] string? search,
         [FromQuery] Guid? locationId,
@@ -58,12 +61,12 @@ public class FieldAssignmentController : ControllerBase
 
     // GET: api/crew/field-assignments/{id}
     [HttpGet("{id:guid}")]
+    [HasPermission("CREW.VIEW")]
     public async Task<IActionResult> GetFieldAssignmentById(Guid id,CancellationToken cancellationToken)
     {
         try
         {
             var result = await _service.GetFieldAssignmentByIdAsync(id,cancellationToken);
-
             if (result == null)
             {
                 return NotFound(new
@@ -91,12 +94,14 @@ public class FieldAssignmentController : ControllerBase
 
     // POST: api/crew/field-assignments
     [HttpPost]
-    public async Task<IActionResult> CreateFieldAssignment([FromBody] CreateFieldAssignmentRequest request,CancellationToken cancellationToken)
+    [HasPermission("CREW.CREATE")]
+    public async Task<IActionResult> CreateFieldAssignment(
+        [FromBody] CreateFieldAssignmentRequest request,
+        CancellationToken cancellationToken)
     {
         try
         {
             var result = await _service.CreateFieldAssignmentAsync(request,cancellationToken);
-
             return CreatedAtAction(nameof(GetFieldAssignmentById),new { id = result.Id },result);
         }
         catch (ArgumentException ex)
@@ -120,16 +125,13 @@ public class FieldAssignmentController : ControllerBase
 
     // PUT: api/crew/field-assignments/{id}
     [HttpPut("{id:guid}")]
+    [HasPermission("CREW.UPDATE")]
     public async Task<IActionResult> UpdateFieldAssignment(Guid id,[FromBody] UpdateFieldAssignmentRequest request,
         CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.UpdateFieldAssignmentAsync(
-                id,
-                request,
-                cancellationToken);
-
+            var result = await _service.UpdateFieldAssignmentAsync(id,request,cancellationToken);
             if (result == null)
             {
                 return NotFound(new
@@ -151,7 +153,6 @@ public class FieldAssignmentController : ControllerBase
         catch (Exception ex)
         {
             _logger.LogError(ex,"Error updating field assignment {Id}.",id);
-
             return StatusCode(500, new
             {
                 message = "An error occurred while updating field assignment."
@@ -161,17 +162,13 @@ public class FieldAssignmentController : ControllerBase
 
     // PATCH: api/crew/field-assignments/{id}/status
     [HttpPatch("{id:guid}/status")]
-    public async Task<IActionResult> UpdateStatus(
-        Guid id,
-        [FromBody] UpdateFieldAssignmentStatusRequest request,
+    [HasPermission("CREW.ASSIGN")]
+    public async Task<IActionResult> UpdateStatus(Guid id,[FromBody] UpdateFieldAssignmentStatusRequest request,
         CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.UpdateStatusAsync(
-                id,
-                request.Status,
-                cancellationToken);
+            var result = await _service.UpdateStatusAsync(id,request.Status,cancellationToken);
 
             if (result == null)
             {
@@ -193,10 +190,7 @@ public class FieldAssignmentController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Error updating field assignment status {Id}.",
-                id);
+            _logger.LogError(ex,"Error updating field assignment status {Id}.",id);
 
             return StatusCode(500, new
             {
@@ -207,18 +201,13 @@ public class FieldAssignmentController : ControllerBase
 
     // POST: api/crew/field-assignments/{id}/members
     [HttpPost("{id:guid}/members")]
-    public async Task<IActionResult> AddMember(
-        Guid id,
-        [FromBody] AddFieldAssignmentMemberRequest request,
+    [HasPermission("CREW.ASSIGN")]
+    public async Task<IActionResult> AddMember(Guid id,[FromBody] AddFieldAssignmentMemberRequest request,
         CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.AddMemberAsync(
-                id,
-                request,
-                cancellationToken);
-
+            var result = await _service.AddMemberAsync(id,request,cancellationToken);
             return Ok(result);
         }
         catch (ArgumentException ex)
@@ -235,11 +224,7 @@ public class FieldAssignmentController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Error adding member to field assignment {Id}.",
-                id);
-
+            _logger.LogError(ex,"Error adding member to field assignment {Id}.",id);
             return StatusCode(500, new
             {
                 message = "An error occurred while adding assignment member."
@@ -249,6 +234,7 @@ public class FieldAssignmentController : ControllerBase
 
     // POST: api/crew/field-assignments/{id}/members/{memberId}/check-in
     [HttpPost("{id:guid}/members/{memberId:guid}/check-in")]
+    [HasPermission("CREW.ASSIGN")]
     public async Task<IActionResult> CheckInMember(
         Guid id,
         Guid memberId,
@@ -256,11 +242,7 @@ public class FieldAssignmentController : ControllerBase
     {
         try
         {
-            var result = await _service.CheckInMemberAsync(
-                id,
-                memberId,
-                cancellationToken);
-
+            var result = await _service.CheckInMemberAsync(id,memberId,cancellationToken);
             return Ok(result);
         }
         catch (ArgumentException ex)
@@ -277,12 +259,7 @@ public class FieldAssignmentController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Error checking in member {MemberId} for assignment {Id}.",
-                memberId,
-                id);
-
+            _logger.LogError(ex,"Error checking in member {MemberId} for assignment {Id}.",memberId,id);
             return StatusCode(500, new
             {
                 message = "An error occurred while checking in assignment member."
@@ -292,18 +269,12 @@ public class FieldAssignmentController : ControllerBase
 
     // POST: api/crew/field-assignments/{id}/members/{memberId}/check-out
     [HttpPost("{id:guid}/members/{memberId:guid}/check-out")]
-    public async Task<IActionResult> CheckOutMember(
-        Guid id,
-        Guid memberId,
-        CancellationToken cancellationToken)
+    [HasPermission("CREW.ASSIGN")]
+    public async Task<IActionResult> CheckOutMember(Guid id,Guid memberId,CancellationToken cancellationToken)
     {
         try
         {
-            var result = await _service.CheckOutMemberAsync(
-                id,
-                memberId,
-                cancellationToken);
-
+            var result = await _service.CheckOutMemberAsync(id,memberId,cancellationToken);
             return Ok(result);
         }
         catch (ArgumentException ex)
@@ -320,12 +291,7 @@ public class FieldAssignmentController : ControllerBase
         }
         catch (Exception ex)
         {
-            _logger.LogError(
-                ex,
-                "Error checking out member {MemberId} for assignment {Id}.",
-                memberId,
-                id);
-
+            _logger.LogError(ex,"Error checking out member {MemberId} for assignment {Id}.",memberId,id);
             return StatusCode(500, new
             {
                 message = "An error occurred while checking out assignment member."

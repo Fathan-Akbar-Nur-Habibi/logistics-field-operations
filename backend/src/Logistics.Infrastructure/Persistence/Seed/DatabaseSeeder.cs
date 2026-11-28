@@ -1,4 +1,6 @@
-
+using Logistics.Domain.Entities;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 using Logistics.Infrastructure.Persistence;
 
 namespace Logistics.Infrastructure.Persistence.Seed;
@@ -6,7 +8,8 @@ namespace Logistics.Infrastructure.Persistence.Seed;
 public static class DatabaseSeeder
 {
     public static async Task SeedAsync(
-        LogisticsDbContext context,
+        LogisticsDbContext context, IPasswordHasher<User> passwordHasher,
+        IConfiguration configuration,
         CancellationToken cancellationToken = default)
     {
         // 1. Seed Role
@@ -21,5 +24,7 @@ public static class DatabaseSeeder
         await OperationalDataSeeder.SeedAsync(context, cancellationToken);
         // 6. Operational History Data
         await OperationalHistorySeeder.SeedAsync(context,cancellationToken);
+        // 7. Initial Super Admin
+        await UserSeeder.SeedAsync(context,passwordHasher,configuration,cancellationToken);
     }
 }
