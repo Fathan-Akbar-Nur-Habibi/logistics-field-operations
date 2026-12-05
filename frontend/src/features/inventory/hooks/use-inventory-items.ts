@@ -2,7 +2,7 @@
 
 import {useMutation,useQuery,useQueryClient,} from "@tanstack/react-query";
 import { inventoryApi } from "../services/inventory-api";
-import type {InventoryItemQuery,InventoryItemRequest,InventoryStockQuery} from "../types/inventory";
+import type {InventoryItemQuery,InventoryItemRequest,InventoryStockQuery, InventoryTransactionQuery} from "../types/inventory";
 
 export function useInventoryItems(params: InventoryItemQuery = {}) {
   return useQuery({
@@ -61,5 +61,12 @@ export function useInventoryStocks(params: InventoryStockQuery = {}) {
   return useQuery({
     queryKey: ["inventory", "stocks", params],
     queryFn: () => inventoryApi.getStocks(params),
+  });
+}
+export function useInventoryTransactions(params: InventoryTransactionQuery = {}
+) {
+  return useQuery({
+    queryKey: ["inventory", "transactions", params],
+    queryFn: () => inventoryApi.getTransactions(params),
   });
 }
