@@ -15,9 +15,8 @@ public interface IInventoryRepository
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
     
     // INVENTORY STOCK
-    Task<List<InventoryStock>> GetStocksAsync(Guid? itemId,Guid? locationId,
-        CancellationToken cancellationToken = default);
-
+    Task<List<InventoryStock>> GetStocksAsync(string? itemName,
+    string? locationName,CancellationToken cancellationToken = default);
     Task<InventoryStock?> GetStockAsync(Guid itemId,Guid locationId,
         CancellationToken cancellationToken = default);
 

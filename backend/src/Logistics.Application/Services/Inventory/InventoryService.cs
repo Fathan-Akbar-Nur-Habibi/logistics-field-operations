@@ -176,25 +176,36 @@ public class InventoryService : IInventoryService
 
 
     // GET INVENTORY STOCKS
-
-    public async Task<List<InventoryStockResponse>> GetStocksAsync(Guid? itemId, Guid? locationId, CancellationToken cancellationToken = default)
+    public async Task<List<InventoryStockResponse>> GetStocksAsync(
+        string? itemName,
+        string? locationName,
+        CancellationToken cancellationToken = default)
     {
-        var stocks = await _repository.GetStocksAsync(itemId, locationId, cancellationToken);
+        var stocks = await _repository.GetStocksAsync(
+            itemName,
+            locationName,
+            cancellationToken);
 
         return stocks.Select(x => new InventoryStockResponse
         {
             Id = x.Id,
+
             ItemId = x.ItemId,
             ItemCode = x.Item.Code,
             ItemName = x.Item.Name,
+
             LocationId = x.LocationId,
             LocationCode = x.Location.Code,
             LocationName = x.Location.Name,
+
             Quantity = x.Quantity,
             ReservedQuantity = x.ReservedQuantity,
             AvailableQuantity = x.AvailableQuantity,
+
             MinimumStock = x.Item.MinimumStock,
-            IsBelowMinimumStock = x.AvailableQuantity < x.Item.MinimumStock
+            IsBelowMinimumStock =
+                x.AvailableQuantity < x.Item.MinimumStock
+
         }).ToList();
     }
 

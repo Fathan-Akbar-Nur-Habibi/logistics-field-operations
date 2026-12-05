@@ -105,32 +105,32 @@ public class InventoryRepository : IInventoryRepository
     }
 
     // INVENTORY STOCK
-    public async Task<List<InventoryStock>> GetStocksAsync(
-        Guid? itemId,
-        Guid? locationId,
-        CancellationToken cancellationToken = default)
+    public async Task<List<InventoryStock>> GetStocksAsync(string? itemName,string? locationName,
+    CancellationToken cancellationToken = default)
+{
+    var query = _context.InventoryStocks
+        .AsNoTracking()
+        .Include(x => x.Item)
+        .Include(x => x.Location)
+        .AsQueryable();
+
+    if (!string.IsNullOrWhiteSpace(itemName))
     {
-        var query = _context.InventoryStocks
-            .AsNoTracking()
-            .Include(x => x.Item)
-            .Include(x => x.Location)
-            .AsQueryable();
-
-        if (itemId.HasValue)
-        {
-            query = query.Where(x => x.ItemId == itemId.Value);
-        }
-
-        if (locationId.HasValue)
-        {
-            query = query.Where(x => x.LocationId == locationId.Value);
-        }
-
-        return await query
-            .OrderBy(x => x.Item.Name)
-            .ThenBy(x => x.Location.Name)
-            .ToListAsync(cancellationToken);
+        var keyword = itemName.Trim();
+        query = query.Where(x =>EF.Functions.ILike(x.Item.Name, $"%{keyword}%"));
     }
+
+    if (!string.IsNullOrWhiteSpace(locationName))
+    {
+        var keyword = locationName.Trim();
+        query = query.Where(x =>EF.Functions.ILike(x.Location.Name, $"%{keyword}%"));
+    }
+
+    return await query
+        .OrderBy(x => x.Item.Name)
+        .ThenBy(x => x.Location.Name)
+        .ToListAsync(cancellationToken);
+}
     public async Task<InventoryStock?> GetStockAsync(Guid itemId,Guid locationId,
     CancellationToken cancellationToken = default)
     {

@@ -127,17 +127,21 @@ public class InventoryController : ControllerBase
         }
     }
 
-    [HttpGet("stocks")]
-    [HasPermission("INVENTORY.VIEW")]
-    [ProducesResponseType(typeof(List<InventoryStockResponse>),StatusCodes.Status200OK)]
-    public async Task<ActionResult<List<InventoryStockResponse>>> GetStocks(
-        [FromQuery] Guid? itemId,
-        [FromQuery] Guid? locationId,
-        CancellationToken cancellationToken)
-    {
-        var result = await _inventoryService.GetStocksAsync(itemId,locationId,cancellationToken);
-        return Ok(result);
-    }
+[HttpGet("stocks")]
+[HasPermission("INVENTORY.VIEW")]
+[ProducesResponseType(typeof(List<InventoryStockResponse>),StatusCodes.Status200OK)]
+public async Task<ActionResult<List<InventoryStockResponse>>> GetStocks(
+    [FromQuery] string? itemName,
+    [FromQuery] string? locationName,
+    CancellationToken cancellationToken)
+{
+    var result = await _inventoryService.GetStocksAsync(
+        itemName,
+        locationName,
+        cancellationToken);
+
+    return Ok(result);
+}
     [HttpGet("transactions")]
     [HasPermission("INVENTORY.VIEW")]
     [ProducesResponseType(typeof(List<StockTransactionResponse>),StatusCodes.Status200OK)]

@@ -14,9 +14,8 @@ public interface IInventoryService
         CancellationToken cancellationToken = default);
 
     // INVENTORY STOCK
-    Task<List<InventoryStockResponse>> GetStocksAsync(Guid? itemId,Guid? locationId,
-        CancellationToken cancellationToken = default);
-
+    Task<List<InventoryStockResponse>> GetStocksAsync(string? itemName,string? locationName,
+    CancellationToken cancellationToken = default);
     // STOCK TRANSACTION
     Task<List<StockTransactionResponse>> GetStockTransactionsAsync(Guid? itemId,Guid? locationId,
         string? transactionType,CancellationToken cancellationToken = default);
