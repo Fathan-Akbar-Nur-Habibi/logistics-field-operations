@@ -1,6 +1,7 @@
 using Logistics.Application.DTOs.Asset;
 using Logistics.Application.Interfaces.Asset;
 using Logistics.Domain.Entities;
+using Logistics.Application.DTOs.Common;
 
 namespace Logistics.Application.Services.Asset;
 
@@ -23,29 +24,65 @@ public class AssetService : IAssetService
         _repository = repository;
     }
 
-    public async Task<List<AssetResponse>> GetAssetsAsync(string? search = null,Guid? assetCategoryId = null,
-        Guid? locationId = null,string? status = null,CancellationToken cancellationToken = default)
+
+    public async Task<PagedResponse<AssetResponse>> GetAssetsAsync(
+        string? search = null,
+        Guid? assetCategoryId = null,
+        Guid? locationId = null,
+        string? status = null,
+        int pageNumber = 1,
+        int pageSize = 10,
+        CancellationToken cancellationToken = default)
     {
+        if (pageNumber < 1)
+        {
+            throw new ArgumentException(
+                "Page number must be greater than or equal to 1.");
+        }
+        if (pageSize < 1 || pageSize > 100)
+        {
+            throw new ArgumentException(
+                "Page size must be between 1 and 100.");
+        }
         if (!string.IsNullOrWhiteSpace(status))
         {
             status = NormalizeStatus(status);
-
             ValidateStatus(status);
         }
 
-        var assets = await _repository.GetAssetsAsync(search,assetCategoryId,locationId,
-            status,cancellationToken);
+        var (assets, totalCount) = await _repository.GetAssetsAsync(
+            search,
+            assetCategoryId,
+            locationId,
+            status,
+            pageNumber,
+            pageSize,
+            cancellationToken);
 
-        return assets.Select(MapAssetToResponse).ToList();
+        var items = assets
+            .Select(MapAssetToResponse)
+            .ToList();
+
+        var totalPages = (int)Math.Ceiling(
+            (double)totalCount / pageSize);
+
+        return new PagedResponse<AssetResponse>
+        {
+            Items = items,
+            PageNumber = pageNumber,
+            PageSize = pageSize,
+            TotalCount = totalCount,
+            TotalPages = totalPages
+        };
     }
 
-    public async Task<AssetResponse?> GetAssetByIdAsync(Guid id,CancellationToken cancellationToken = default)
+    public async Task<AssetResponse?> GetAssetByIdAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        var asset = await _repository.GetAssetByIdAsync(id,cancellationToken);
-        return asset == null? null: MapAssetToResponse(asset);
+        var asset = await _repository.GetAssetByIdAsync(id, cancellationToken);
+        return asset == null ? null : MapAssetToResponse(asset);
     }
 
-    public async Task<AssetResponse> CreateAssetAsync(CreateAssetRequest request,CancellationToken cancellationToken = default)
+    public async Task<AssetResponse> CreateAssetAsync(CreateAssetRequest request, CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(request.AssetCode))
         {
@@ -77,7 +114,7 @@ public class AssetService : IAssetService
 
         var name = request.Name.Trim();
 
-        if (await _repository.AssetCodeExistsAsync(assetCode,cancellationToken: cancellationToken))
+        if (await _repository.AssetCodeExistsAsync(assetCode, cancellationToken: cancellationToken))
         {
             throw new InvalidOperationException(
                 $"Asset code '{assetCode}' already exists.");
@@ -139,7 +176,7 @@ public class AssetService : IAssetService
 
         await _repository.SaveChangesAsync(cancellationToken);
 
-        var createdAsset = await _repository.GetAssetByIdAsync(asset.Id,cancellationToken);
+        var createdAsset = await _repository.GetAssetByIdAsync(asset.Id, cancellationToken);
 
         if (createdAsset == null)
         {
@@ -150,7 +187,7 @@ public class AssetService : IAssetService
         return MapAssetToResponse(createdAsset);
     }
 
-    public async Task<AssetResponse> UpdateAssetAsync(Guid id,UpdateAssetRequest request,CancellationToken cancellationToken = default)
+    public async Task<AssetResponse> UpdateAssetAsync(Guid id, UpdateAssetRequest request, CancellationToken cancellationToken = default)
     {
         var asset = await _repository.GetAssetForUpdateAsync(
             id,
@@ -188,7 +225,7 @@ public class AssetService : IAssetService
 
         var qrCode = NormalizeOptional(request.QRCode);
 
-        if (qrCode != null &&await _repository.QRCodeExistsAsync(qrCode,id,cancellationToken))
+        if (qrCode != null && await _repository.QRCodeExistsAsync(qrCode, id, cancellationToken))
         {
             throw new InvalidOperationException(
                 $"QR Code '{qrCode}' already belongs to another asset.");
@@ -230,7 +267,7 @@ public class AssetService : IAssetService
     }
 
     public async Task<List<AssetMovementHistoryResponse>>
-        GetAssetMovementsAsync(Guid? assetId = null,CancellationToken cancellationToken = default)
+        GetAssetMovementsAsync(Guid? assetId = null, CancellationToken cancellationToken = default)
     {
         var movements = await _repository.GetAssetMovementsAsync(
             assetId,
@@ -253,7 +290,7 @@ public class AssetService : IAssetService
         }).ToList();
     }
 
-    public async Task<AssetMovementResponse> MoveAssetAsync(Guid assetId,AssetMovementRequest request,
+    public async Task<AssetMovementResponse> MoveAssetAsync(Guid assetId, AssetMovementRequest request,
         CancellationToken cancellationToken = default)
     {
         if (assetId == Guid.Empty)
@@ -268,7 +305,7 @@ public class AssetService : IAssetService
         var movementId = await _repository.ExecuteInTransactionAsync(
             async token =>
             {
-                var asset = await _repository.LockAssetForUpdateAsync(assetId,token);
+                var asset = await _repository.LockAssetForUpdateAsync(assetId, token);
                 if (asset == null)
                 {
                     throw new KeyNotFoundException(
@@ -285,7 +322,7 @@ public class AssetService : IAssetService
                     throw new ArgumentException("Destination location must be different from current location.");
                 }
 
-                var isDestinationActive = await _repository.LocationIsActiveAsync(request.ToLocationId,token);
+                var isDestinationActive = await _repository.LocationIsActiveAsync(request.ToLocationId, token);
                 if (!isDestinationActive)
                 {
                     throw new ArgumentException("Destination location does not exist or is inactive.");
@@ -311,14 +348,14 @@ public class AssetService : IAssetService
 
                 asset.LocationId = request.ToLocationId;
                 asset.UpdatedAt = DateTimeOffset.UtcNow;
-                await _repository.AddAssetMovementAsync(movement,token);
+                await _repository.AddAssetMovementAsync(movement, token);
                 await _repository.SaveChangesAsync(token);
 
                 return movement.Id;
             },
             cancellationToken);
 
-        var movements = await _repository.GetAssetMovementsAsync(assetId,cancellationToken);
+        var movements = await _repository.GetAssetMovementsAsync(assetId, cancellationToken);
 
         var savedMovement = movements.SingleOrDefault(x => x.Id == movementId);
         if (savedMovement == null)
@@ -413,4 +450,40 @@ public class AssetService : IAssetService
             ? null
             : value.Trim();
     }
+
+
+    public async Task<List<AssetCategoryOptionResponse>>
+        GetActiveAssetCategoriesAsync(
+            CancellationToken cancellationToken = default)
+    {
+        var categories = await _repository.GetActiveAssetCategoriesAsync(
+            cancellationToken);
+
+        return categories.Select(x => new AssetCategoryOptionResponse
+        {
+            Id = x.Id,
+            Code = x.Code,
+            Name = x.Name,
+            Description = x.Description
+        }).ToList();
+    }
+
+    public async Task<List<LocationOptionResponse>>
+        GetActiveLocationsAsync(
+            CancellationToken cancellationToken = default)
+    {
+        var locations = await _repository.GetActiveLocationsAsync(
+            cancellationToken);
+
+        return locations.Select(x => new LocationOptionResponse
+        {
+            Id = x.Id,
+            Code = x.Code,
+            Name = x.Name,
+            Address = x.Address,
+            City = x.City,
+            Province = x.Province
+        }).ToList();
+    }
+
 }

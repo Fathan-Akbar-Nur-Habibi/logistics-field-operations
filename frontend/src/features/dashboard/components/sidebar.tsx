@@ -2,11 +2,16 @@
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuth } from "@/providers/auth-provider";
-
+interface NavigationChild {
+  label: string;
+  href: string;
+  permission?: string;
+}
 interface NavigationItem {
   label: string;
   href: string;
   permission?: string;
+  children?: NavigationChild[];
 }
 
 const navigationItems: NavigationItem[] = [
@@ -21,9 +26,21 @@ const navigationItems: NavigationItem[] = [
     permission: "INVENTORY.VIEW",
   },
   {
-    label: "Asset",
+    label: "Asset Management",
     href: "/assets",
     permission: "ASSET.VIEW",
+    children: [
+      {
+        label: "Asset List",
+        href: "/assets",
+        permission: "ASSET.VIEW",
+      },
+      {
+        label: "Asset Movement History",
+        href: "/assets/movements",
+        permission: "ASSET.VIEW",
+      },
+    ],
   },
   {
     label: "Maintenance",
@@ -53,13 +70,20 @@ export function Sidebar() {
 
   const { user, logout, hasPermission } = useAuth();
 
-  const visibleNavigation = navigationItems.filter((item) => {
-    if (!item.permission) {
-      return true;
-    }
+  const visibleNavigation = navigationItems
+    .filter((item) => {
+      if (!item.permission) return true;
 
-    return hasPermission(item.permission);
-  });
+      return hasPermission(item.permission);
+    })
+    .map((item) => ({
+      ...item,
+      children: item.children?.filter((child) => {
+        if (!child.permission) return true;
+
+        return hasPermission(child.permission);
+      }),
+    }));
 
   function handleLogout() {
     logout();
@@ -81,11 +105,53 @@ export function Sidebar() {
 
       <nav className="flex-1 space-y-1 overflow-x-auto p-3 md:overflow-x-visible">
         {visibleNavigation.map((item) => {
+          const hasChildren = Boolean(item.children?.length);
+
           const isActive =
             item.href === "/"
               ? pathname === "/"
               : pathname === item.href ||
                 pathname.startsWith(`${item.href}/`);
+
+          if (hasChildren) {
+            return (
+              <div key={item.href} className="space-y-1">
+                <p
+                  className={`rounded-lg px-4 py-3 text-sm font-semibold ${
+                    isActive
+                      ? "text-primary"
+                      : "text-muted-foreground"
+                  }`}
+                >
+                  {item.label}
+                </p>
+
+                <div className="space-y-1 pl-3">
+                  {item.children?.map((child) => {
+                    const isChildActive =
+                      child.href === "/"
+                        ? pathname === "/"
+                        : pathname === child.href ||
+                          pathname.startsWith(`${child.href}/`);
+
+                    return (
+                      <Link
+                        key={child.href}
+                        href={child.href}
+                        className={`block rounded-lg px-4 py-2.5 text-sm font-medium transition ${
+                          isChildActive
+                            ? "bg-primary text-primary-foreground"
+                            : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                        }`}
+                      >
+                        {child.label}
+                      </Link>
+                    );
+                  })}
+                </div>
+              </div>
+            );
+          }
 
           return (
             <Link

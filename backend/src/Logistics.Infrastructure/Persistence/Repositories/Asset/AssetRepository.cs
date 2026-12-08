@@ -14,12 +14,17 @@ public class AssetRepository : IAssetRepository
         _context = context;
     }
 
-    public async Task<List<global::Logistics.Domain.Entities.Asset>> GetAssetsAsync(
-        string? search = null,
-        Guid? assetCategoryId = null,
-        Guid? locationId = null,
-        string? status = null,
-        CancellationToken cancellationToken = default)
+
+    public async Task<(
+        List<global::Logistics.Domain.Entities.Asset> Items,
+        int TotalCount)> GetAssetsAsync(
+            string? search = null,
+            Guid? assetCategoryId = null,
+            Guid? locationId = null,
+            string? status = null,
+            int pageNumber = 1,
+            int pageSize = 10,
+            CancellationToken cancellationToken = default)
     {
         var query = _context.Assets
             .AsNoTracking()
@@ -27,6 +32,7 @@ public class AssetRepository : IAssetRepository
             .Include(x => x.Location)
             .AsQueryable();
 
+        // Filter Search
         if (!string.IsNullOrWhiteSpace(search))
         {
             var keyword = search.Trim();
@@ -40,18 +46,21 @@ public class AssetRepository : IAssetRepository
                  EF.Functions.ILike(x.Brand, $"%{keyword}%")));
         }
 
+        // Filter Category
         if (assetCategoryId.HasValue)
         {
             query = query.Where(x =>
                 x.AssetCategoryId == assetCategoryId.Value);
         }
 
+        // Filter Location
         if (locationId.HasValue)
         {
             query = query.Where(x =>
                 x.LocationId == locationId.Value);
         }
 
+        // Filter Status
         if (!string.IsNullOrWhiteSpace(status))
         {
             var normalizedStatus = status.Trim().ToUpperInvariant();
@@ -60,10 +69,17 @@ public class AssetRepository : IAssetRepository
                 x.Status == normalizedStatus);
         }
 
-        return await query
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query
             .OrderBy(x => x.Name)
+            .ThenBy(x => x.Id)
+            .Skip((pageNumber - 1) * pageSize)
+            .Take(pageSize)
             .ToListAsync(cancellationToken);
+
+        return (items, totalCount);
     }
+
 
     public async Task<global::Logistics.Domain.Entities.Asset?> GetAssetByIdAsync(Guid id,
         CancellationToken cancellationToken = default)
@@ -225,6 +241,27 @@ public class AssetRepository : IAssetRepository
     Guid id, CancellationToken cancellationToken = default)
     {
         return await _context.Assets
-            .SingleOrDefaultAsync( x => x.Id == id, cancellationToken);
+            .SingleOrDefaultAsync(x => x.Id == id, cancellationToken);
     }
+
+    public async Task<List<AssetCategory>> GetActiveAssetCategoriesAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.AssetCategories
+            .AsNoTracking()
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+    }
+
+    public async Task<List<Location>> GetActiveLocationsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        return await _context.Locations
+            .AsNoTracking()
+            .Where(x => x.IsActive)
+            .OrderBy(x => x.Name)
+            .ToListAsync(cancellationToken);
+    }
+
 }

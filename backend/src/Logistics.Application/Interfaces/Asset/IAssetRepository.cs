@@ -3,11 +3,15 @@ namespace Logistics.Application.Interfaces.Asset;
 
 public interface IAssetRepository
 {
-    Task<List<global::Logistics.Domain.Entities.Asset>> GetAssetsAsync(
+
+    Task<(List<global::Logistics.Domain.Entities.Asset> Items, int TotalCount)>
+    GetAssetsAsync(
         string? search = null,
         Guid? assetCategoryId = null,
         Guid? locationId = null,
         string? status = null,
+        int pageNumber = 1,
+        int pageSize = 10,
         CancellationToken cancellationToken = default);
 
     Task<global::Logistics.Domain.Entities.Asset?> GetAssetByIdAsync(Guid id,CancellationToken cancellationToken = default);
@@ -24,4 +28,6 @@ public interface IAssetRepository
     Task<global::Logistics.Domain.Entities.Asset?> LockAssetForUpdateAsync(Guid assetId,CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
     Task<global::Logistics.Domain.Entities.Asset?> GetAssetForUpdateAsync(Guid id,CancellationToken cancellationToken = default);
+    Task<List<AssetCategory>> GetActiveAssetCategoriesAsync(CancellationToken cancellationToken = default);
+    Task<List<Location>> GetActiveLocationsAsync(CancellationToken cancellationToken = default);
 }
