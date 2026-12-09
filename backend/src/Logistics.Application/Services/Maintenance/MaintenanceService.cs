@@ -347,7 +347,6 @@ public class MaintenanceService : IMaintenanceService
 
         var currentStatus = workOrder.Status.ToUpperInvariant();
 
-        // Status terminal tidak boleh diubah lagi.
         if (currentStatus == "COMPLETED" ||
             currentStatus == "CANCELLED")
         {
@@ -355,7 +354,7 @@ public class MaintenanceService : IMaintenanceService
                 "Completed or cancelled Work Orders cannot change status.");
         }
 
-        // Validasi transisi status.
+        // Validation transition status
         if (currentStatus == "OPEN")
         {
             if (newStatus != "IN_PROGRESS" &&
