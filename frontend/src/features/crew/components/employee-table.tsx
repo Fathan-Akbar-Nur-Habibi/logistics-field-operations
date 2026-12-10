@@ -328,7 +328,9 @@ export function EmployeeTable() {
               <th className="px-4 py-3 text-center font-semibold">
                 Status
               </th>
-
+              <th className="px-4 py-3 text-center font-semibold"> 
+                  Actions
+              </th>
               {/* Actions Header */}
               <th className="px-4 py-3 text-center font-semibold">
                 Actions
@@ -392,7 +394,20 @@ export function EmployeeTable() {
                       {employee.isActive ? "Active" : "Inactive"}
                     </span>
                   </td>
-
+                  <td className="px-4 py-3">
+                    <div className="flex items-center justify-center gap-2">
+                      <Link href={`/crew/employees/${employee.id}`}
+                          className="inline-flex items-center rounded-md border px-3 py-1.5 text-xs font-medium transition-colors hover:bg-muted"
+                      >
+                        View
+                      </Link>
+                      <Link href={`/crew/employees/${employee.id}/edit`}
+                          className="inline-flex items-center rounded-md bg-blue-600 px-3 py-1.5 text-xs font-medium text-white transition-colors hover:bg-blue-700"
+                      >
+                        Edit
+                      </Link>
+                    </div>
+                  </td>
                   {/* Edit Action */}
                   <td className="px-4 py-3 text-center">
                     <Link
