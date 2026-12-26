@@ -222,55 +222,73 @@ public class FieldAssignmentService : IFieldAssignmentService
     }
 
     // UPDATE STATUS
-    public async Task<FieldAssignmentResponse?> UpdateStatusAsync(
-        Guid id,
-        string status,
-        CancellationToken cancellationToken = default)
+public async Task<FieldAssignmentResponse?> UpdateStatusAsync(
+    Guid id,
+    string status,
+    CancellationToken cancellationToken = default)
+{
+    if (id == Guid.Empty)
     {
-        if (id == Guid.Empty)
-        {
-            throw new ArgumentException("Assignment ID is required.");
-        }
-
-        if (string.IsNullOrWhiteSpace(status))
-        {
-            throw new ArgumentException("Status is required.");
-        }
-
-        var normalizedStatus = NormalizeValue(status);
-
-        if (!AllowedStatuses.Contains(normalizedStatus))
-        {
-            throw new ArgumentException(
-                "Invalid assignment status.");
-        }
-
-        var assignment =
-            await _repository.GetFieldAssignmentForUpdateAsync(
-                id,
-                cancellationToken);
-
-        if (assignment == null)
-        {
-            return null;
-        }
-
-        ValidateStatusTransition(assignment.Status,normalizedStatus);
-
-        assignment.Status = normalizedStatus;
-        assignment.UpdatedAt = DateTimeOffset.UtcNow;
-
-        await _repository.SaveChangesAsync(cancellationToken);
-
-        var updatedAssignment =
-            await _repository.GetFieldAssignmentByIdAsync(
-                id, cancellationToken);
-
-        return updatedAssignment == null
-            ? throw new InvalidOperationException(
-                "Updated assignment could not be retrieved.")
-            : MapToResponse(updatedAssignment);
+        throw new ArgumentException("Assignment ID is required.");
     }
+
+    if (string.IsNullOrWhiteSpace(status))
+    {
+        throw new ArgumentException("Status is required.");
+    }
+
+    var normalizedStatus = NormalizeValue(status);
+
+    if (!AllowedStatuses.Contains(normalizedStatus))
+    {
+        throw new ArgumentException(
+            "Invalid assignment status.");
+    }
+
+    var assignment =
+        await _repository.GetFieldAssignmentForUpdateAsync(
+            id,
+            cancellationToken);
+
+    if (assignment == null)
+    {
+        return null;
+    }
+    ValidateStatusTransition(assignment.Status, normalizedStatus);
+    if (normalizedStatus == "COMPLETED")
+    {
+        if (assignment.Members == null ||
+            !assignment.Members.Any())
+        {
+            throw new InvalidOperationException(
+                "Cannot complete an assignment without members.");
+        }
+
+        var hasIncompleteMembers = assignment.Members.Any(
+            member => member.Status != "CHECKED_OUT");
+
+        if (hasIncompleteMembers)
+        {
+            throw new InvalidOperationException(
+                "Cannot complete assignment. All members must check out first.");
+        }
+    }
+
+    assignment.Status = normalizedStatus;
+    assignment.UpdatedAt = DateTimeOffset.UtcNow;
+
+    await _repository.SaveChangesAsync(cancellationToken);
+
+    var updatedAssignment =
+        await _repository.GetFieldAssignmentByIdAsync(
+            id,
+            cancellationToken);
+
+    return updatedAssignment == null
+        ? throw new InvalidOperationException(
+            "Updated assignment could not be retrieved.")
+        : MapToResponse(updatedAssignment);
+}
 
     // ADD MEMBER
     public async Task<FieldAssignmentMemberResponse> AddMemberAsync(
@@ -411,50 +429,67 @@ public class FieldAssignmentService : IFieldAssignmentService
 
     // CHECK OUT
     public async Task<FieldAssignmentMemberResponse> CheckOutMemberAsync(
-        Guid assignmentId,Guid memberId,
-        CancellationToken cancellationToken = default)
+    Guid assignmentId,
+    Guid memberId,
+    CancellationToken cancellationToken = default)
+{
+    if (assignmentId == Guid.Empty || memberId == Guid.Empty)
     {
-        if (assignmentId == Guid.Empty || memberId == Guid.Empty)
-        {
-            throw new ArgumentException(
-                "Assignment ID and Member ID are required.");
-        }
-
-        var member =
-            await _repository.GetAssignmentMemberForUpdateAsync(
-                assignmentId,
-                memberId,
-                cancellationToken);
-
-        if (member == null)
-        {
-            throw new KeyNotFoundException(
-                "Assignment member not found.");
-        }
-
-        if (member.Status != "CHECKED_IN" ||
-            !member.CheckInTime.HasValue)
-        {
-            throw new InvalidOperationException(
-                "Member must check in before checking out.");
-        }
-
-        var checkOutTime = DateTimeOffset.UtcNow;
-
-        if (checkOutTime < member.CheckInTime.Value)
-        {
-            throw new InvalidOperationException(
-                "Check-out time cannot be earlier than check-in time.");
-        }
-
-        member.CheckOutTime = checkOutTime;
-        member.Status = "CHECKED_OUT";
-        member.UpdatedAt = checkOutTime;
-
-        await _repository.SaveChangesAsync(cancellationToken);
-        return MapMemberToResponse(member);
+        throw new ArgumentException(
+            "Assignment ID and Member ID are required.");
     }
 
+    var assignment =
+        await _repository.GetFieldAssignmentByIdAsync(
+            assignmentId,
+            cancellationToken);
+
+    if (assignment == null)
+    {
+        throw new KeyNotFoundException("Assignment not found.");
+    }
+
+    if (assignment.Status != "IN_PROGRESS")
+    {
+        throw new InvalidOperationException(
+            "Check-out is only allowed when assignment is IN_PROGRESS.");
+    }
+
+    var member =
+        await _repository.GetAssignmentMemberForUpdateAsync(
+            assignmentId,
+            memberId,
+            cancellationToken);
+
+    if (member == null)
+    {
+        throw new KeyNotFoundException(
+            "Assignment member not found.");
+    }
+
+    if (member.Status != "CHECKED_IN" ||
+        !member.CheckInTime.HasValue)
+    {
+        throw new InvalidOperationException(
+            "Member must check in before checking out.");
+    }
+
+    var checkOutTime = DateTimeOffset.UtcNow;
+
+    if (checkOutTime < member.CheckInTime.Value)
+    {
+        throw new InvalidOperationException(
+            "Check-out time cannot be earlier than check-in time.");
+    }
+
+    member.CheckOutTime = checkOutTime;
+    member.Status = "CHECKED_OUT";
+    member.UpdatedAt = checkOutTime;
+
+    await _repository.SaveChangesAsync(cancellationToken);
+
+    return MapMemberToResponse(member);
+}
     // VALIDATION HELPERS
 
     private async Task ValidateLocationAsync(Guid locationId,

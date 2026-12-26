@@ -5,6 +5,10 @@ import { useFieldAssignment } from "@/features/crew/hooks/use-field-assignments"
 import { FieldAssignmentMemberForm } from "@/features/crew/components/field-assignment-member-form";
 import { FieldAssignmentMemberActions } from "@/features/crew/components/field-assignment-member-actions";
 import { FieldAssignmentStatusSelector } from "@/features/crew/components/field-assignment-status-selector";
+import { FieldAssignmentProgress } from "@/features/crew/components/field-assignment-progress";
+import { FieldAssignmentMemberSummary } from "@/features/crew/components/field-assignment-member-summary";
+import { FieldAssignmentDetailSkeleton } from "@/features/crew/components/field-assignment-skeleton";
+
 function formatDateTime(value: string | null) {
   if (!value) return "-";
 
@@ -21,33 +25,44 @@ function formatDateTime(value: string | null) {
   });
 }
 
-function getStatusStyle(status: string) {
-  switch (status.toUpperCase()) {
-    case "PLANNED":
-      return "bg-blue-100 text-blue-700";
-    case "IN_PROGRESS":
-      return "bg-yellow-100 text-yellow-700";
-    case "COMPLETED":
-      return "bg-green-100 text-green-700";
-    case "CANCELLED":
-      return "bg-red-100 text-red-700";
-    default:
-      return "bg-gray-100 text-gray-700";
-  }
-}
 
 function getPriorityStyle(priority: string) {
   switch (priority.toUpperCase()) {
+    case "URGENT":
+      return "bg-purple-100 text-purple-700 ring-1 ring-purple-200";
     case "HIGH":
-      return "bg-red-100 text-red-700";
+      return "bg-red-100 text-red-700 ring-1 ring-red-200";
     case "MEDIUM":
-      return "bg-yellow-100 text-yellow-700";
+      return "bg-yellow-100 text-yellow-700 ring-1 ring-yellow-200";
     case "LOW":
-      return "bg-green-100 text-green-700";
+      return "bg-green-100 text-green-700 ring-1 ring-green-200";
     default:
-      return "bg-gray-100 text-gray-700";
+      return "bg-gray-100 text-gray-700 ring-1 ring-gray-200";
   }
 }
+
+function getStatusStyle(status: string) {
+  switch (status.toUpperCase()) {
+    case "PLANNED":
+      return "bg-blue-100 text-blue-700 ring-1 ring-blue-200";
+    case "IN_PROGRESS":
+      return "bg-amber-100 text-amber-700 ring-1 ring-amber-200";
+    case "COMPLETED":
+      return "bg-green-100 text-green-700 ring-1 ring-green-200";
+    case "CANCELLED":
+      return "bg-red-100 text-red-700 ring-1 ring-red-200";
+    default:
+      return "bg-gray-100 text-gray-700 ring-1 ring-gray-200";
+  }
+}
+
+function formatStatus(status: string) {
+  return status
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 
 function getMemberStatusStyle(status: string) {
   switch (status.toUpperCase()) {
@@ -92,41 +107,47 @@ export default function FieldAssignmentDetailPage() {
   } = useFieldAssignment(id);
 
   if (isLoading) {
-    return (
-      <div className="p-8 text-center text-sm text-muted-foreground">
-        Loading field assignment details...
-      </div>
-    );
+  return <FieldAssignmentDetailSkeleton />;
   }
 
   if (isError || !assignment) {
-    return (
-      <div className="space-y-4 rounded-lg border bg-card p-8 text-center">
-        <p className="text-sm text-red-600">
+  return (
+    <div className="flex flex-col items-center gap-4 rounded-lg border bg-card p-10 text-center shadow-sm">
+      <div className="flex h-14 w-14 items-center justify-center rounded-full bg-red-100">
+        <span className="text-2xl font-bold text-red-600">!</span>
+      </div>
+
+      <div>
+        <h2 className="text-lg font-semibold">
+          Unable to Load Field Assignment
+        </h2>
+
+        <p className="mt-2 text-sm text-muted-foreground">
           {error instanceof Error
             ? error.message
-            : "Field assignment not found."}
+            : "Field assignment not found or an unexpected error occurred."}
         </p>
-
-        <div className="flex justify-center gap-3">
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
-          >
-            Try Again
-          </button>
-
-          <Link
-            href="/crew/field-assignments"
-            className="rounded-md border px-4 py-2 text-sm hover:bg-muted"
-          >
-            Back to Field Assignments
-          </Link>
-        </div>
       </div>
-    );
-  }
+
+      <div className="flex flex-wrap justify-center gap-3">
+        <button
+          type="button"
+          onClick={() => refetch()}
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+        >
+          Try Again
+        </button>
+
+        <Link
+          href="/crew/field-assignments"
+          className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
+        >
+          Back to List
+        </Link>
+      </div>
+    </div>
+  );
+}
 
   return (
     <div className="space-y-6">
@@ -179,7 +200,7 @@ export default function FieldAssignmentDetailPage() {
                 assignment.status
               )}`}
             >
-              {assignment.status.replaceAll("_", " ")}
+              {formatStatus(assignment.status)}
             </span>
 
             <span
@@ -187,7 +208,7 @@ export default function FieldAssignmentDetailPage() {
                 assignment.priority
               )}`}
             >
-              {assignment.priority} Priority
+              {formatStatus(assignment.priority)} Priority
             </span>
           </div>
         </div>
@@ -246,6 +267,10 @@ export default function FieldAssignmentDetailPage() {
           </div>
         </div>
       </div>
+      {/* Assignment Progress */}
+      <FieldAssignmentProgress members={assignment.members ?? []} />
+      {/* Member Summary & Attendance */}
+      <FieldAssignmentMemberSummary members={assignment.members ?? []}/>
       {/* Assignment Status Management */}
       <FieldAssignmentStatusSelector
         assignmentId={assignment.id}
@@ -267,12 +292,24 @@ export default function FieldAssignmentDetailPage() {
         </div>
 
         {!assignment.members || assignment.members.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="font-medium">No members assigned.</p>
+        <div className="flex flex-col items-center gap-3 p-10 text-center">
+          <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+            <span className="text-2xl">👥</span>
+          </div>
+          <div>
+            <h3 className="font-semibold">No Members Assigned</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              There are currently no employees assigned to this field assignment.
+              No employees have been assigned to this field assignment yet.
             </p>
           </div>
+        {!["COMPLETED", "CANCELLED"].includes(
+            assignment.status.toUpperCase()
+        ) && (
+            <p className="text-xs text-muted-foreground">
+              Use the Add Assignment Member section to assign employees.
+            </p>
+          )}
+        </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">

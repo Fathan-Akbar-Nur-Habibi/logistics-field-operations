@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { useFieldAssignments } from "../hooks/use-field-assignments";
 import type { FieldAssignmentQuery } from "../types/field-assignment";
+import { FieldAssignmentListSkeleton } from "./field-assignment-skeleton";
 
 function formatDate(value: string) {
   return new Date(value).toLocaleDateString("id-ID", {
@@ -12,33 +13,44 @@ function formatDate(value: string) {
   });
 }
 
+
 function getPriorityStyle(priority: string) {
   switch (priority.toUpperCase()) {
+    case "URGENT":
+      return "bg-purple-100 text-purple-700 ring-1 ring-purple-200";
     case "HIGH":
-      return "bg-red-100 text-red-700";
+      return "bg-red-100 text-red-700 ring-1 ring-red-200";
     case "MEDIUM":
-      return "bg-yellow-100 text-yellow-700";
+      return "bg-yellow-100 text-yellow-700 ring-1 ring-yellow-200";
     case "LOW":
-      return "bg-green-100 text-green-700";
+      return "bg-green-100 text-green-700 ring-1 ring-green-200";
     default:
-      return "bg-gray-100 text-gray-700";
+      return "bg-gray-100 text-gray-700 ring-1 ring-gray-200";
   }
 }
 
 function getStatusStyle(status: string) {
   switch (status.toUpperCase()) {
     case "PLANNED":
-      return "bg-blue-100 text-blue-700";
+      return "bg-blue-100 text-blue-700 ring-1 ring-blue-200";
     case "IN_PROGRESS":
-      return "bg-yellow-100 text-yellow-700";
+      return "bg-amber-100 text-amber-700 ring-1 ring-amber-200";
     case "COMPLETED":
-      return "bg-green-100 text-green-700";
+      return "bg-green-100 text-green-700 ring-1 ring-green-200";
     case "CANCELLED":
-      return "bg-red-100 text-red-700";
+      return "bg-red-100 text-red-700 ring-1 ring-red-200";
     default:
-      return "bg-gray-100 text-gray-700";
+      return "bg-gray-100 text-gray-700 ring-1 ring-gray-200";
   }
 }
+
+function formatStatus(status: string) {
+  return status
+    .replaceAll("_", " ")
+    .toLowerCase()
+    .replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
 
 export function FieldAssignmentTable() {
   const [search, setSearch] = useState("");
@@ -148,6 +160,7 @@ export function FieldAssignmentTable() {
               <option value="LOW">Low</option>
               <option value="MEDIUM">Medium</option>
               <option value="HIGH">High</option>
+              <option value="URGENT">Urgent</option>
             </select>
           </div>
 
@@ -221,31 +234,51 @@ export function FieldAssignmentTable() {
         </div>
 
         {isLoading ? (
-          <div className="p-8 text-center text-sm text-muted-foreground">
-            Loading field assignments...
-          </div>
+          <FieldAssignmentListSkeleton />
         ) : isError ? (
-          <div className="space-y-3 p-8 text-center">
-            <p className="text-sm text-red-600">
-              {error instanceof Error
-                ? error.message
-                : "Failed to load field assignments."}
-            </p>
-            <button
+          <div className="flex flex-col items-center gap-3 p-10 text-center">
+            <div className="flex h-12 w-12 items-center justify-center rounded-full bg-red-100">
+              <span className="text-xl text-red-600">!</span>
+            </div>
+            <div>
+              <h3 className="font-semibold">Failed to Load Assignments</h3>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {error instanceof Error ? error.message
+                : "Something went wrong while retrieving field assignments."}
+                </p>
+           </div>
+          <button
               type="button"
               onClick={() => refetch()}
+              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground hover:opacity-90"
+          >
+            Try Again
+          </button>
+          </div>
+        ) 
+         : !assignments || assignments.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 p-10 text-center">
+              <div className="flex h-14 w-14 items-center justify-center rounded-full bg-muted">
+                <span className="text-2xl">📋</span>
+              </div>
+            <div>
+              <h3 className="font-semibold">No Field Assignments Found</h3>
+              <p className="mt-1 text-sm text-muted-foreground">
+               {hasActiveFilters
+                ? "No assignments match your current search or filter criteria."
+                : "There are currently no field assignments available."}
+             </p>
+          </div>
+            {hasActiveFilters && (
+           <button
+              type="button"
+              onClick={handleResetFilters}
               className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-muted"
-            >
-              Try Again
+           >
+             Clear Filters
             </button>
-          </div>
-        ) : !assignments || assignments.length === 0 ? (
-          <div className="p-8 text-center">
-            <p className="font-medium">No field assignments found.</p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Try changing your search keywords or filters.
-            </p>
-          </div>
+           )}
+        </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
@@ -312,21 +345,19 @@ export function FieldAssignmentTable() {
 
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getPriorityStyle(
-                          assignment.priority
-                        )}`}
-                      >
-                        {assignment.priority}
+                         className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${getPriorityStyle(
+                         assignment.priority)}`}
+                       >
+                        {formatStatus(assignment.priority)}
                       </span>
                     </td>
 
                     <td className="px-4 py-3">
                       <span
-                        className={`inline-flex rounded-full px-2.5 py-1 text-xs font-medium ${getStatusStyle(
-                          assignment.status
-                        )}`}
+                         className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold ${getStatusStyle(
+                        assignment.status)}`}
                       >
-                        {assignment.status.replaceAll("_", " ")}
+                       {formatStatus(assignment.status)}
                       </span>
                     </td>
 
