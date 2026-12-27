@@ -19,6 +19,7 @@ public class MaterialRequestResponse
     public Guid? ApprovedByUserId { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public List<MaterialRequestItemResponse> Items { get; set; } = new();
+    public List<MaterialRequestShipmentResponse> Shipments { get; set; } = new();
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? UpdatedAt { get; set; }
 }

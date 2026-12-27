@@ -7,7 +7,7 @@ public class UpdateShipmentRequest
     public Guid OriginLocationId { get; set; }
 
     public Guid DestinationLocationId { get; set; }
-
+    public Guid? MaterialRequestId { get; set; }
     [MaxLength(100)]
     public string? TrackingNumber { get; set; }
 

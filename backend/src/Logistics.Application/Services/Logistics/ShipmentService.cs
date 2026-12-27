@@ -198,6 +198,19 @@ public class ShipmentService : IShipmentService
         await ValidateLocationAsync(request.DestinationLocationId,cancellationToken
         );
 
+        if (request.MaterialRequestId.HasValue)
+        {
+            var materialRequestExists =
+            await _repository.MaterialRequestExistsAsync(request.MaterialRequestId.Value,
+            cancellationToken
+        );
+
+        if (!materialRequestExists)
+        {
+            throw new KeyNotFoundException("Material request was not found.");
+        }
+        }
+
         var trackingNumber = NormalizeOptional(request.TrackingNumber);
 
         if (trackingNumber != null &&
@@ -215,6 +228,7 @@ public class ShipmentService : IShipmentService
 
         shipment.OriginLocationId = request.OriginLocationId;
         shipment.DestinationLocationId = request.DestinationLocationId;
+        shipment.MaterialRequestId = request.MaterialRequestId;
         shipment.TrackingNumber = trackingNumber;
         shipment.CarrierName = NormalizeOptional(request.CarrierName);
         shipment.ShippedAt = shippedAt;

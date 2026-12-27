@@ -25,13 +25,16 @@ public class MaterialRequestRepository : IMaterialRequestRepository
         CancellationToken cancellationToken = default)
     {
         var query = _context.MaterialRequests
-            .AsNoTracking()
-            .Include(x => x.RequestingLocation)
-            .Include(x => x.DestinationLocation)
-            .Include(x => x.Items)
+                .AsNoTracking()
+                .Include(x => x.RequestingLocation)
+                .Include(x => x.DestinationLocation)
+                .Include(x => x.Items)
                 .ThenInclude(x => x.Item)
-            .AsQueryable();
-
+                .Include(x => x.Shipments)
+                .ThenInclude(x => x.OriginLocation)
+                .Include(x => x.Shipments)
+                .ThenInclude(x => x.DestinationLocation)
+                .AsQueryable();
         // Search by request number, location, item name, and item code
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -126,21 +129,22 @@ public class MaterialRequestRepository : IMaterialRequestRepository
             .ToListAsync(cancellationToken);
     }
 
-    public async Task<MaterialRequest?> GetMaterialRequestByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default)
-    {
-        return await _context.MaterialRequests
-            .AsNoTracking()
-            .Include(x => x.RequestingLocation)
-            .Include(x => x.DestinationLocation)
-            .Include(x => x.Items)
+        public async Task<MaterialRequest?> GetMaterialRequestByIdAsync(Guid id,
+            CancellationToken cancellationToken = default)
+        {
+            return await _context.MaterialRequests
+                .AsNoTracking()
+                .Include(x => x.RequestingLocation)
+                .Include(x => x.DestinationLocation)
+                .Include(x => x.Items)
                 .ThenInclude(x => x.Item)
-            .FirstOrDefaultAsync(
-                x => x.Id == id,
-                cancellationToken
+                .Include(x => x.Shipments)
+                .ThenInclude(x => x.OriginLocation)
+                .Include(x => x.Shipments)
+                .ThenInclude(x => x.DestinationLocation)
+                .FirstOrDefaultAsync(x => x.Id == id,cancellationToken
             );
-    }
+        }
 
     public async Task<MaterialRequest?> GetMaterialRequestForUpdateAsync(
         Guid id,

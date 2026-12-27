@@ -594,21 +594,42 @@ public class MaterialRequestService : IMaterialRequestService
             ApprovedByUserId = request.ApprovedByUserId,
             ApprovedAt = request.ApprovedAt,
 
-            Items = request.Items.Select(item =>
+           Items = request.Items.Select(item =>
                 new MaterialRequestItemResponse
-                {
-                    Id = item.Id,
-                    ItemId = item.ItemId,
-                    ItemCode = item.Item.Code,
-                    ItemName = item.Item.Name,
-                    RequestedQuantity = item.RequestedQuantity,
-                    ApprovedQuantity = item.ApprovedQuantity,
-                    Notes = item.Notes,
-                    CreatedAt = item.CreatedAt
-                }).ToList(),
+            {
+                Id = item.Id,
+                ItemId = item.ItemId,
+                ItemCode = item.Item.Code,
+                ItemName = item.Item.Name,
+                RequestedQuantity = item.RequestedQuantity,
+                ApprovedQuantity = item.ApprovedQuantity,
+                Notes = item.Notes,
+                CreatedAt = item.CreatedAt
+            }).ToList(),
+
+            Shipments = request.Shipments.Select(shipment =>
+                new MaterialRequestShipmentResponse
+            {
+                Id = shipment.Id,
+                ShipmentNumber = shipment.ShipmentNumber,
+                TrackingNumber = shipment.TrackingNumber,
+
+                OriginLocationId = shipment.OriginLocationId,
+                OriginLocationCode = shipment.OriginLocation.Code,
+                OriginLocationName = shipment.OriginLocation.Name,
+
+                DestinationLocationId = shipment.DestinationLocationId,
+                DestinationLocationCode = shipment.DestinationLocation.Code,
+                DestinationLocationName = shipment.DestinationLocation.Name,
+
+                Status = shipment.Status,
+                ShippedAt = shipment.ShippedAt,
+                EstimatedArrivalAt = shipment.EstimatedArrivalAt,
+                DeliveredAt = shipment.DeliveredAt
+            }).ToList(),
 
             CreatedAt = request.CreatedAt,
             UpdatedAt = request.UpdatedAt
-        };
-    }
+            };
+        }
 }

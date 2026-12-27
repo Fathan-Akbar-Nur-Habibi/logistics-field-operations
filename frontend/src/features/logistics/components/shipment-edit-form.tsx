@@ -7,7 +7,7 @@ import {
   useShipment,
   useUpdateShipment,
 } from "../hooks/use-shipments";
-
+import { useMaterialRequests } from "../hooks/use-material-requests";
 import type { UpdateShipmentRequest } from "../types/shipment";
 
 interface ShipmentEditFormProps {
@@ -62,6 +62,14 @@ export function ShipmentEditForm({
     refetch: refetchLocations,
   } = useAssetLocations();
 
+  const {
+    data: materialRequests,
+    isLoading: isLoadingMaterialRequests,
+    isError: isMaterialRequestError,
+    error: materialRequestError,
+    refetch: refetchMaterialRequests,
+  } = useMaterialRequests({});
+
   const mutation = useUpdateShipment(id);
 
   const [originLocationId, setOriginLocationId] =
@@ -86,6 +94,8 @@ export function ShipmentEditForm({
     useState<string | null>(null);
 
   const [notes, setNotes] = useState<string | null>(null);
+
+   const [materialRequestId, setMaterialRequestId] = useState<string | null>(null);
 
   const [validationError, setValidationError] =
     useState<string | null>(null);
@@ -125,7 +135,7 @@ export function ShipmentEditForm({
     toLocalDateTimeInput(shipment?.estimatedArrivalAt ?? null);
 
   const formNotes = notes ?? shipment?.notes ?? "";
-
+  const formMaterialRequestId =materialRequestId ?? shipment?.materialRequestId ?? "";
   async function handleSubmit(
     event: FormEvent<HTMLFormElement>
   ) {
@@ -168,11 +178,12 @@ export function ShipmentEditForm({
     const request: UpdateShipmentRequest = {
       originLocationId: formOriginLocationId,
       destinationLocationId: formDestinationLocationId,
+      materialRequestId: formMaterialRequestId || null,
       trackingNumber: formTrackingNumber.trim() || null,
       carrierName: formCarrierName.trim() || null,
       shippedAt: toIsoDateTime(formShippedAt),
       estimatedArrivalAt: toIsoDateTime(
-        formEstimatedArrivalAt
+      formEstimatedArrivalAt
       ),
       notes: formNotes.trim() || null,
     };
@@ -439,7 +450,68 @@ export function ShipmentEditForm({
         </div>
 
         <div className="border-t border-gray-100" />
+        <div className="border-t border-gray-100" />
+        {/* Material Request */}
+        <div>
+            <h3 className="mb-4 text-sm font-semibold text-gray-900">
+              Material Request Information
+            </h3>
+          <div>
+            <label
+                htmlFor="edit-shipment-material-request"
+                className={labelClassName}
+              >
+                Material Request
+            </label>
+            <select
+              id="edit-shipment-material-request"
+              value={formMaterialRequestId}
+              onChange={(event) =>
+              setMaterialRequestId(event.target.value)
+            }
+              disabled={
+                isLoadingMaterialRequests || isMaterialRequestError
+              }
+              className={inputClassName}
+            >
+              <option value="">
+                  {isLoadingMaterialRequests ? "Loading material requests..."
+                  : "No Material Request (Optional)"}
+              </option>
 
+              {materialRequests?.map((materialRequest) => (
+              <option
+                  key={materialRequest.id}
+                  value={materialRequest.id}
+              >
+                {materialRequest.requestNumber} - {materialRequest.status}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-gray-400">
+            Select a Material Request related to this shipment.
+            Select No Material Request to remove the existing relationship.
+          </p>
+          {isMaterialRequestError && (
+          <div className="mt-2 text-sm text-red-600">
+            <p>
+              Failed to load material requests:{" "}
+              {materialRequestError instanceof Error
+              ? materialRequestError.message
+              : "An unexpected error occurred."}
+            </p>
+
+            <button
+                type="button"
+                onClick={() => refetchMaterialRequests()}
+                className="mt-1 font-medium underline"
+            >
+              Retry loading material requests
+            </button>
+          </div>
+          )}
+        </div>
+        </div>
         {/* Delivery */}
         <div>
           <h3 className="mb-4 text-sm font-semibold text-gray-900">
@@ -571,7 +643,9 @@ export function ShipmentEditForm({
             disabled={
               mutation.isPending ||
               isLoadingLocations ||
-              isLocationError
+              isLocationError  ||
+              isLoadingMaterialRequests ||
+              isMaterialRequestError
             }
             className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50"
           >

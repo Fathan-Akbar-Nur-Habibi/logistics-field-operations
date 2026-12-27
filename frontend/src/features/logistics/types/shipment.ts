@@ -71,7 +71,7 @@ export interface CreateShipmentRequest {
 export interface UpdateShipmentRequest {
   originLocationId: string;
   destinationLocationId: string;
-
+  materialRequestId: string | null;
   trackingNumber?: string | null;
   carrierName?: string | null;
 

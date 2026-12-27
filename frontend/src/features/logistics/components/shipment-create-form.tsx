@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api/api-client";
 import { useAssetLocations } from "@/features/assets/hooks/use-asset-lookups";
 import { useCreateShipment } from "../hooks/use-shipments";
+import { useMaterialRequests } from "../hooks/use-material-requests";
 import type { CreateShipmentRequest } from "../types/shipment";
 
 const initialForm: CreateShipmentRequest = {
@@ -39,6 +40,13 @@ export function ShipmentCreateForm() {
     error: locationError,
     refetch: refetchLocations,
   } = useAssetLocations();
+  const {
+    data: materialRequests,
+    isLoading: isLoadingMaterialRequests,
+    isError: isMaterialRequestError,
+    error: materialRequestError,
+    refetch: refetchMaterialRequests,
+  } = useMaterialRequests({});
 
   function updateField<K extends keyof CreateShipmentRequest>(
     field: K,
@@ -186,31 +194,69 @@ export function ShipmentCreateForm() {
               />
             </div>
 
-            <div>
-              <label
-                htmlFor="material-request-id"
-                className={labelClassName}
-              >
-                Material Request ID
-              </label>
+<div>
+  <label
+    htmlFor="material-request-id"
+    className={labelClassName}
+  >
+    Material Request
+  </label>
 
-              <input
-                id="material-request-id"
-                value={form.materialRequestId ?? ""}
-                onChange={(event) =>
-                  updateField(
-                    "materialRequestId",
-                    event.target.value || null
-                  )
-                }
-                placeholder="Optional Material Request UUID"
-                className={inputClassName}
-              />
+  <select
+    id="material-request-id"
+    value={form.materialRequestId ?? ""}
+    onChange={(event) =>
+      updateField(
+        "materialRequestId",
+        event.target.value || null
+      )
+    }
+    disabled={
+      isLoadingMaterialRequests ||
+      isMaterialRequestError
+    }
+    className={inputClassName}
+  >
+    <option value="">
+      {isLoadingMaterialRequests
+        ? "Loading material requests..."
+        : "No Material Request (Optional)"}
+    </option>
 
-              <p className="mt-1 text-xs text-gray-400">
-                Optional reference to an existing material request.
-              </p>
-            </div>
+    {materialRequests?.map((materialRequest) => (
+      <option
+        key={materialRequest.id}
+        value={materialRequest.id}
+      >
+        {materialRequest.requestNumber} -{" "}
+        {materialRequest.status}
+      </option>
+    ))}
+  </select>
+
+  <p className="mt-1 text-xs text-gray-400">
+    Select an existing material request if this shipment is related to one.
+  </p>
+
+  {isMaterialRequestError && (
+    <div className="mt-2 text-sm text-red-600">
+      <p>
+        Failed to load material requests:{" "}
+        {materialRequestError instanceof Error
+          ? materialRequestError.message
+          : "An unexpected error occurred."}
+      </p>
+
+      <button
+        type="button"
+        onClick={() => refetchMaterialRequests()}
+        className="mt-1 font-medium underline"
+      >
+        Retry loading material requests
+      </button>
+    </div>
+  )}
+</div>
           </div>
         </div>
 
