@@ -165,6 +165,8 @@ builder.Services.AddScoped<IFieldAssignmentService, FieldAssignmentService>();
 // Logistics
 builder.Services.AddScoped<IShipmentRepository, ShipmentRepository>();
 builder.Services.AddScoped<IShipmentService, ShipmentService>();
+builder.Services.AddScoped<IMaterialRequestRepository,MaterialRequestRepository>();
+builder.Services.AddScoped<IMaterialRequestService,MaterialRequestService>();
 // Password Hashing
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 var app = builder.Build();
