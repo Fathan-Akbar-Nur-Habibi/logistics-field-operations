@@ -29,6 +29,13 @@ using Logistics.Infrastructure.Persistence.Repositories.Crew;
 using Logistics.Application.Interfaces.Logistics;
 using Logistics.Application.Services.Logistics;
 using Logistics.Infrastructure.Persistence.Repositories.Logistics;
+using Logistics.Application.Interfaces.Users;
+using Logistics.Application.Services.Users;
+using Logistics.Infrastructure.Repositories.Users;
+using Logistics.Application.Interfaces.Roles;
+using Logistics.Application.Services.Roles;
+using Logistics.Infrastructure.Repositories.Roles;
+
 var builder = WebApplication.CreateBuilder(args);
 
 
@@ -167,6 +174,12 @@ builder.Services.AddScoped<IShipmentRepository, ShipmentRepository>();
 builder.Services.AddScoped<IShipmentService, ShipmentService>();
 builder.Services.AddScoped<IMaterialRequestRepository,MaterialRequestRepository>();
 builder.Services.AddScoped<IMaterialRequestService,MaterialRequestService>();
+// User Management
+builder.Services.AddScoped<IUserRepository, UserRepository>();
+builder.Services.AddScoped<IUserService, UserService>();
+// Role Management
+builder.Services.AddScoped<IRoleRepository, RoleRepository>();
+builder.Services.AddScoped<IRoleService, RoleService>();
 // Password Hashing
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 var app = builder.Build();
