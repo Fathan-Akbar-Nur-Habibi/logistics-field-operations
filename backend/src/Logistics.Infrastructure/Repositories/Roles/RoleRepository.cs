@@ -91,7 +91,31 @@ public class RoleRepository : IRoleRepository
     {
         await _context.Roles.AddAsync(role, cancellationToken);
     }
+    public async Task<Role?> GetRoleWithPermissionsForUpdateAsync(
+    Guid id,
+    CancellationToken cancellationToken = default)
+{
+    return await _context.Roles
+        .Include(x => x.RolePermissions)
+            .ThenInclude(x => x.Permission)
+        .FirstOrDefaultAsync(
+            x => x.Id == id,
+            cancellationToken);
+}
 
+public async Task AddRolePermissionAsync(
+    RolePermission rolePermission,
+    CancellationToken cancellationToken = default)
+{
+    await _context.RolePermissions.AddAsync(
+        rolePermission,
+        cancellationToken);
+}
+
+public void RemoveRolePermission(RolePermission rolePermission)
+{
+    _context.RolePermissions.Remove(rolePermission);
+}
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
         await _context.SaveChangesAsync(cancellationToken);

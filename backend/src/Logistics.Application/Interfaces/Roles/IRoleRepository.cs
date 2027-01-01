@@ -16,4 +16,13 @@ public interface IRoleRepository
 
     Task AddRoleAsync(Role role,CancellationToken cancellationToken = default);
     Task SaveChangesAsync(CancellationToken cancellationToken = default);
+    Task<Role?> GetRoleWithPermissionsForUpdateAsync(
+    Guid id,
+    CancellationToken cancellationToken = default);
+
+Task AddRolePermissionAsync(
+    RolePermission rolePermission,
+    CancellationToken cancellationToken = default);
+
+void RemoveRolePermission(RolePermission rolePermission);
 }

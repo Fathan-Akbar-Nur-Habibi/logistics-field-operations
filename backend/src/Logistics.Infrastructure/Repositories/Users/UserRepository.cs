@@ -95,6 +95,14 @@ public class UserRepository : IUserRepository
                  (!excludeId.HasValue || x.Id != excludeId.Value),
             cancellationToken);
     }
+    
+    public async Task<int> CountActiveUsersWithRoleAsync(Guid roleId,
+    CancellationToken cancellationToken = default)
+    {
+        return await _context.UserRoles.CountAsync(
+            x => x.RoleId == roleId && x.User.IsActive,
+            cancellationToken);
+    }
 
     public async Task AddUserAsync(User user,
         CancellationToken cancellationToken = default)
@@ -106,5 +114,13 @@ public class UserRepository : IUserRepository
         CancellationToken cancellationToken = default)
     {
         await _context.SaveChangesAsync(cancellationToken);
+    }
+    public async Task AddUserRoleAsync(UserRole userRole,CancellationToken cancellationToken = default)
+    {
+        await _context.UserRoles.AddAsync(userRole,cancellationToken);
+    }
+    public void RemoveUserRole(UserRole userRole)
+    {
+        _context.UserRoles.Remove(userRole);
     }
 }

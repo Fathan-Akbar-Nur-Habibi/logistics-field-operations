@@ -35,6 +35,9 @@ using Logistics.Infrastructure.Repositories.Users;
 using Logistics.Application.Interfaces.Roles;
 using Logistics.Application.Services.Roles;
 using Logistics.Infrastructure.Repositories.Roles;
+using Logistics.Application.Interfaces.Permissions;
+using Logistics.Application.Services.Permissions;
+using Logistics.Infrastructure.Repositories.Permissions;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -180,6 +183,9 @@ builder.Services.AddScoped<IUserService, UserService>();
 // Role Management
 builder.Services.AddScoped<IRoleRepository, RoleRepository>();
 builder.Services.AddScoped<IRoleService, RoleService>();
+// Permission Management
+builder.Services.AddScoped<IPermissionRepository, PermissionRepository>();
+builder.Services.AddScoped<IPermissionService, PermissionService>();
 // Password Hashing
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 var app = builder.Build();

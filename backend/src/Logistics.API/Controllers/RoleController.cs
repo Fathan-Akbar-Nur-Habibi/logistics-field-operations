@@ -172,4 +172,178 @@ public class RoleController : ControllerBase
             });
         }
     }
+
+    [HttpPost("users/{userId:guid}/assign")]
+    [HasPermission("USER_ACCESS.ASSIGN_ROLE")]
+    public async Task<IActionResult> AssignRoleToUser(Guid userId,
+    [FromBody] AssignRoleRequest request, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _roleService.AssignRoleToUserAsync(userId, request.RoleId, cancellationToken);
+
+            if (result == null)
+            {
+                return NotFound(new
+                {
+                    message = "User was not found."
+                });
+            }
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Unexpected error while assigning Role {RoleId} to User {UserId}.",
+            request.RoleId, userId);
+            return StatusCode(500, new
+            {
+                message = "An unexpected error occurred while assigning Role."
+            });
+        }
+    }
+    [HttpDelete("users/{userId:guid}/roles/{roleId:guid}")]
+    [HasPermission("USER_ACCESS.ASSIGN_ROLE")]
+    public async Task<IActionResult> RemoveRoleFromUser(Guid userId, Guid roleId,
+    CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _roleService.RemoveRoleFromUserAsync(userId, roleId, cancellationToken);
+
+            if (result == null)
+            {
+                return NotFound(new
+                {
+                    message = "User was not found."
+                });
+            }
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Unexpected error while removing Role {RoleId} from User {UserId}.",
+                roleId,
+                userId);
+
+            return StatusCode(500, new
+            {
+                message = "An unexpected error occurred while removing Role."
+            });
+        }
+    }
+
+
+    [HttpPost("{roleId:guid}/permissions")]
+    [HasPermission("USER_ACCESS.MANAGE_PERMISSION")]
+    public async Task<IActionResult> AssignPermissionToRole(
+        Guid roleId,
+        [FromBody] AssignPermissionRequest request,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _roleService.AssignPermissionToRoleAsync(
+                roleId,
+                request.PermissionId,
+                cancellationToken);
+
+            if (result == null)
+            {
+                return NotFound(new
+                {
+                    message = "Role was not found."
+                });
+            }
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Unexpected error while assigning Permission {PermissionId} to Role {RoleId}.",
+                request.PermissionId,
+                roleId);
+
+            return StatusCode(500, new
+            {
+                message = "An unexpected error occurred while assigning Permission."
+            });
+        }
+    }
+
+    [HttpDelete("{roleId:guid}/permissions/{permissionId:guid}")]
+    [HasPermission("USER_ACCESS.MANAGE_PERMISSION")]
+    public async Task<IActionResult> RemovePermissionFromRole(
+        Guid roleId,
+        Guid permissionId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _roleService.RemovePermissionFromRoleAsync(
+                roleId,
+                permissionId,
+                cancellationToken);
+
+            if (result == null)
+            {
+                return NotFound(new
+                {
+                    message = "Role was not found."
+                });
+            }
+
+            return Ok(result);
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(new { message = ex.Message });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new { message = ex.Message });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(
+                ex,
+                "Unexpected error while removing Permission {PermissionId} from Role {RoleId}.",
+                permissionId,
+                roleId);
+
+            return StatusCode(500, new
+            {
+                message = "An unexpected error occurred while removing Permission."
+            });
+        }
+    }
+
 }
