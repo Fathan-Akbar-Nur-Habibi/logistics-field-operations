@@ -34,9 +34,12 @@ public class LoginHistoryConfiguration
 
         builder.Property(x => x.CreatedAt)
             .IsRequired();
-
-        // User bersifat opsional agar login gagal
-        // dari username yang belum terdaftar tetap tercatat.
+            
+        builder.Property(x => x.LoginAt)
+            .IsRequired();
+    
+        // The “user” parameter is optional so that login attempts
+        // using unregistered usernames are still logged.
         builder.HasOne(x => x.User)
             .WithMany(x => x.LoginHistories)
             .HasForeignKey(x => x.UserId)

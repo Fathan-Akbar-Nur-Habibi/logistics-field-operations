@@ -38,6 +38,11 @@ using Logistics.Infrastructure.Repositories.Roles;
 using Logistics.Application.Interfaces.Permissions;
 using Logistics.Application.Services.Permissions;
 using Logistics.Infrastructure.Repositories.Permissions;
+using Logistics.Application.Interfaces.UserActivity;
+using Logistics.Infrastructure.Repositories.UserActivity;
+using Logistics.Application.Services.UserActivity;
+using Logistics.API.Services.UserActivity;
+using Logistics.Infrastructure.Persistence.Interceptors;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -76,7 +81,26 @@ builder.Services.AddSwaggerGen(options =>
             [new Microsoft.OpenApi.OpenApiSecuritySchemeReference("Bearer", document)] = []
         });
 });
-builder.Services.AddDbContext<LogisticsDbContext>(options => options.UseNpgsql(builder.Configuration.GetConnectionString("DefaultConnection")));
+// USER ACTIVITY - CURRENT USER CONTEXT
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<ICurrentUserContext,CurrentUserContext>();
+
+// USER ACTIVITY - AUDIT LOG INTERCEPTOR
+builder.Services.AddScoped<AuditLogInterceptor>();
+
+// DATABASE CONTEXT
+builder.Services.AddDbContext<LogisticsDbContext>(
+    (serviceProvider, options) =>
+    {
+        options.UseNpgsql(
+            builder.Configuration.GetConnectionString("DefaultConnection")
+        );
+
+        options.AddInterceptors(
+            serviceProvider.GetRequiredService<AuditLogInterceptor>()
+        );
+    }
+);
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IAuthRepository, AuthRepository>();
 builder.Services.AddScoped<IJwtTokenService, JwtTokenService>();
@@ -152,8 +176,8 @@ builder.Services
     });
 
 builder.Services.AddAuthorization();
-builder.Services.AddSingleton<IAuthorizationPolicyProvider,PermissionPolicyProvider>();
-builder.Services.AddScoped<IAuthorizationHandler,PermissionAuthorizationHandler>();
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddScoped<IAuthorizationHandler, PermissionAuthorizationHandler>();
 builder.Services.AddScoped<IInventoryRepository, InventoryRepository>();
 builder.Services.AddScoped<IInventoryService, InventoryService>();
 builder.Services.AddScoped<IAssetRepository, AssetRepository>();
@@ -175,8 +199,8 @@ builder.Services.AddScoped<IFieldAssignmentService, FieldAssignmentService>();
 // Logistics
 builder.Services.AddScoped<IShipmentRepository, ShipmentRepository>();
 builder.Services.AddScoped<IShipmentService, ShipmentService>();
-builder.Services.AddScoped<IMaterialRequestRepository,MaterialRequestRepository>();
-builder.Services.AddScoped<IMaterialRequestService,MaterialRequestService>();
+builder.Services.AddScoped<IMaterialRequestRepository, MaterialRequestRepository>();
+builder.Services.AddScoped<IMaterialRequestService, MaterialRequestService>();
 // User Management
 builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IUserService, UserService>();
@@ -186,6 +210,10 @@ builder.Services.AddScoped<IRoleService, RoleService>();
 // Permission Management
 builder.Services.AddScoped<IPermissionRepository, PermissionRepository>();
 builder.Services.AddScoped<IPermissionService, PermissionService>();
+builder.Services.AddScoped<ILoginHistoryRepository, LoginHistoryRepository>();
+builder.Services.AddScoped<ILoginHistoryService, LoginHistoryService>();
+builder.Services.AddScoped<IAuditLogRepository, AuditLogRepository>();
+builder.Services.AddScoped<IAuditLogService, AuditLogService>();
 // Password Hashing
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
 var app = builder.Build();
@@ -199,11 +227,11 @@ await using (var scope = app.Services.CreateAsyncScope())
 
     var passwordHasher = scope.ServiceProvider
     .GetRequiredService<IPasswordHasher<User>>();
-     await DatabaseSeeder.SeedAsync(
-    dbContext,
-    passwordHasher,
-    app.Configuration,
-    app.Lifetime.ApplicationStopping
+    await DatabaseSeeder.SeedAsync(
+   dbContext,
+   passwordHasher,
+   app.Configuration,
+   app.Lifetime.ApplicationStopping
 );
 }
 

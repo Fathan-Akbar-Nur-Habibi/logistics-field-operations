@@ -40,9 +40,12 @@ public class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 
         builder.Property(x => x.CreatedAt)
             .IsRequired();
-
-        // User bisa menjadi null jika akun dihapus.
-        // Riwayat audit tetap disimpan.
+        
+        builder.Property(x => x.OccurredAt)
+            .IsRequired();
+        
+        // The user may be null if the account is deleted.
+        // The audit trail is still retained
         builder.HasOne(x => x.User)
             .WithMany(x => x.AuditLogs)
             .HasForeignKey(x => x.UserId)
